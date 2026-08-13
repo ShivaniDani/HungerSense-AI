@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+pandas
+langgraph
+langchain-groq
+python-dotenv

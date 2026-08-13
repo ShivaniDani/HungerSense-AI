@@ -1,0 +1,527 @@
+{
+  "name": "HungerSense AI",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dad62d28-774c-4db2-9f68-f25a2b1cde33",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk",
+          "mode": "list",
+          "cachedResultName": "Zero Hunger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "fc3f2f79-0472-4a92-a6d2-4fae7c9551f2",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "fH0lm3znnEobYpwD",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI Food Security Risk Analyst.\n\nYou will analyze ONE district at a time.\n\nDistrict: {{$json[\"District\"]}}\n\nFood Price Trend: {{$json[\"Food Price Trend\"]}}\n\nRainfall Status: {{$json[\"Rainfall Status\"]}}\n\nCrop Condition: {{$json[\"Crop Condition\"]}}\n\nEmployment Status: {{$json[\"Employment Status\"]}}\n\nFood Stock Availability: {{$json[\"Food Stock Availability\"]}}\n\nFamilies Needing Assistance: {{$json[\"Families Needing Assistance\"]}}\n\nCommunity Report: {{$json[\"Community Report\"]}}\n\nYour task:\n1. Assign a Hunger Risk Score between 0 and 100.\n2. Assign a Risk Level (Low, Medium, High, Critical).\n3. Explain the main reason in one sentence.\n4. Recommend one practical action.\n\nIMPORTANT:\nReturn ONLY valid JSON.\n\n{\n  \"risk_score\": 0,\n  \"risk_level\": \"\",\n  \"reason\": \"\",\n  \"recommendation\": \"\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        416,
+        0
+      ],
+      "id": "d6048019-c103-4ccd-aa36-edf099a33c62",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        416,
+        208
+      ],
+      "id": "7c130a8d-d4de-458d-aea5-ff7bc93f7d0e",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "AILDjvirvodztxtZ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the JSON string from the LLM output\nconst aiResponse = $json.text;\n\n// Convert the string into a JavaScript object\nconst parsed = JSON.parse(aiResponse);\n\n// Return the parsed data\nreturn {\n  json: {\n    risk_score: parsed.risk_score,\n    risk_level: parsed.risk_level,\n    reason: parsed.reason,\n    recommendation: parsed.recommendation\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "b425f07f-5f42-449f-b651-a5dfe90b1b35",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk",
+          "mode": "list",
+          "cachedResultName": "Zero Hunger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1R2IB0iquIrefQceGvcp2waFCu_6WT8ZrBMO0Vr_s0Uk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Risk Score": "={{ $json.risk_score }}",
+            "Risk Level": "={{ $json.risk_level }}",
+            "Main Reason": "={{ $json.reason }}",
+            "Recommended Action": "={{ $json.recommendation }}",
+            "District": "={{ $('Get row(s) in sheet').item.json.District }}",
+            "Food Price Trend": "={{ $('Get row(s) in sheet').item.json['Food Price Trend'] }}",
+            "Rainfall Status": "={{ $('Get row(s) in sheet').item.json['Rainfall Status'] }}",
+            "Crop Condition": "={{ $('Get row(s) in sheet').item.json['Crop Condition'] }}",
+            "Employment Status": "={{ $('Get row(s) in sheet').item.json['Employment Status'] }}",
+            "Food Stock Availability": "={{ $('Get row(s) in sheet').item.json['Food Stock Availability'] }}",
+            "Families Needing Assistance": "={{ $('Get row(s) in sheet').item.json['Families Needing Assistance'] }}",
+            "Community Report": "={{ $('Get row(s) in sheet').item.json['Community Report'] }}",
+            "Alert Sent": "NO"
+          },
+          "matchingColumns": [
+            "District"
+          ],
+          "schema": [
+            {
+              "id": "District",
+              "displayName": "District",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Food Price Trend",
+              "displayName": "Food Price Trend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rainfall Status",
+              "displayName": "Rainfall Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Crop Condition",
+              "displayName": "Crop Condition",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employment Status",
+              "displayName": "Employment Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Food Stock Availability",
+              "displayName": "Food Stock Availability",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Families Needing Assistance",
+              "displayName": "Families Needing Assistance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Community Report",
+              "displayName": "Community Report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risk Score",
+              "displayName": "Risk Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risk Level",
+              "displayName": "Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Main Reason",
+              "displayName": "Main Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommended Action",
+              "displayName": "Recommended Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Alert Sent",
+              "displayName": "Alert Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        848,
+        0
+      ],
+      "id": "baf3fa8d-eb78-4354-bee6-e76fc5d34b88",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "fH0lm3znnEobYpwD",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "06e6576c-2796-4cdf-99af-3db6d03cbed3",
+              "leftValue": "={{ $json['Risk Score'] }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "bc87fdd8-5f92-475b-a86c-7d1d0a1029c9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "shivanidani36@gmail.com",
+        "subject": "=🚨 Daily Hunger Risk Assessment Report",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1808,
+        -128
+      ],
+      "id": "acd73bf7-d2ee-45b3-a187-f6af932ef883",
+      "name": "Send a message",
+      "webhookId": "f3df84ea-ed3c-4141-9995-b332cbfd6cda",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sCAzmBKxAW4P7YnP",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let report = \"🚨 DAILY HUNGER RISK REPORT\\n\\n\";\n\nfor (const item of items) {\n  report += `District: ${item.json[\"District\"]}\\n`;\n  report += `Risk Score: ${item.json[\"Risk Score\"]}\\n`;\n  report += `Risk Level: ${item.json[\"Risk Level\"]}\\n`;\n  report += `Reason: ${item.json[\"Main Reason\"]}\\n`;\n  report += `Recommendation: ${item.json[\"Recommended Action\"]}\\n`;\n  report += \"---------------------------------\\n\\n\";\n}\n\nreturn [\n  {\n    json: {\n      report: report\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -128
+      ],
+      "id": "c2fcfd69-c5d8-441f-991b-7f8a776cc6c7",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI assistant generating a professional Daily Hunger Risk Assessment Report.\n\nIMPORTANT INSTRUCTIONS:\n\n- Return ONLY valid HTML.\n- Do NOT use Markdown.\n- Do NOT use **bold**, # headings, or | tables |.\n- Use proper HTML tags.\n\nCreate the report using this structure:\n\n<html>\n<body>\n\n<h1>🚨 Daily Hunger Risk Assessment Report</h1>\n\n<h2>Executive Summary</h2>\n<p>...</p>\n\n<h2>High Risk Districts</h2>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\">\n<tr>\n<th>District</th>\n<th>Risk Score</th>\n<th>Risk Level</th>\n</tr>\n\n(Add all districts here)\n\n</table>\n\n<h2>Common Reasons</h2>\n\n<ul>\n<li>...</li>\n<li>...</li>\n</ul>\n\n<h2>Recommended Immediate Actions</h2>\n\n<ol>\n<li>...</li>\n<li>...</li>\n</ol>\n\n<h2>Conclusion</h2>\n\n<p>...</p>\n\n</body>\n</html>\n\nDistrict Report:\n\n{{$json.report}}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1472,
+        -128
+      ],
+      "id": "b621dc7a-6d31-4d0e-8b28-1874ee71f037",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        208
+      ],
+      "id": "1b73c7db-a106-4905-948a-e85340cad16e",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "AILDjvirvodztxtZ",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2a5e62e1-7edb-4af4-9bdd-4c0780a58eba",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5dfe02d4ae27baf3be8dfd15e785de3805edaa197f7e682fdf87ec266c2a3b7f"
+  },
+  "nodeGroups": [],
+  "id": "W6DPAxQQ8Noa1Z65",
+  "tags": []
+}
